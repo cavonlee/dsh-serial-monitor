@@ -193,7 +193,80 @@ test('两个会话的读取游标互不干扰', async () => {
   }
 })
 
-test('插件注册 7 个工具 + 前缀路由 + serial 技能，工具能列串口', async () => {
+test('AI 请求打开面板只带发起会话，ack 后清掉', async () => {
+  const routes = []
+  const tools = new Map()
+  const disposers = []
+  const ctx = {
+    webServer: {
+      register(route) {
+        routes.push(route)
+        return () => {}
+      }
+    },
+    tools: {
+      register(definition) {
+        tools.set(definition.name, definition)
+        return () => {}
+      }
+    },
+    skills: { register: () => () => {} },
+    effect(fn) {
+      const disposer = fn()
+      if (typeof disposer === 'function') disposers.push(disposer)
+      return disposer
+    },
+    on: () => () => {}
+  }
+  const api = apply(ctx)
+  const call = async (method, path, headers = {}, body) => {
+    let text = ''
+    const res = {
+      headersSent: false,
+      writeHead() {
+        this.headersSent = true
+      },
+      end(value) {
+        text = String(value || '')
+      }
+    }
+    const req = {
+      method,
+      url: path,
+      headers,
+      async *[Symbol.asyncIterator]() {
+        if (body !== undefined) yield Buffer.from(JSON.stringify(body))
+      }
+    }
+    await routes[0].handler(req, res)
+    return JSON.parse(text)
+  }
+  try {
+    const message = await tools.get('sf_serial_panel').execute({}, { agent: { id: 'session-panel' } })
+    assert.match(message, /已请求/)
+
+    const first = await call('GET', '/dsh-serial-monitor/status')
+    assert.equal(first.panel.sessionId, 'session-panel')
+    assert.ok(first.panel.id)
+
+    const ack = await call('POST', '/dsh-serial-monitor/panel-ack', { 'x-dsh-sf': '1' }, { id: first.panel.id })
+    assert.equal(ack.ok, true)
+
+    const second = await call('GET', '/dsh-serial-monitor/status')
+    assert.equal(second.panel, null)
+  } finally {
+    await api.hub.dispose()
+    for (const dispose of disposers) {
+      try {
+        await dispose()
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }
+})
+
+test('插件注册 8 个工具 + 前缀路由 + serial 技能，工具能列串口', async () => {
   const routes = []
   const tools = new Map()
   const skills = []
@@ -232,6 +305,7 @@ test('插件注册 7 个工具 + 前缀路由 + serial 技能，工具能列串�
       'sf_serial_clear',
       'sf_serial_close',
       'sf_serial_open',
+      'sf_serial_panel',
       'sf_serial_ports',
       'sf_serial_read',
       'sf_serial_send',

@@ -1068,7 +1068,7 @@ window.__ModuleLoader__.load({
         safely('注入样式', () => ctx.effect(insertStyles, 'dsh-serial-monitor: styles'))
 
         safely('注册右侧栏（可选依赖 sidebarRightTabs）', () =>
-          ctx.inject(['sidebarRightTabs'], (scope) => {
+          ctx.inject(['sidebarRightTabs', 'sidebarRight'], (scope) => {
             safely('注册串口 tab 类型', () =>
               scope.effect(
                 () =>
@@ -1108,6 +1108,44 @@ window.__ModuleLoader__.load({
                   ),
                 'dsh-serial-monitor: tab title'
               )
+            )
+            /* AI 显式调 sf_serial_panel 时，才在**发起会话**打开面板。
+               ⛔ 不是「开串口就弹」，也不是「哪个会话在屏幕就弹哪个」——只认请求里的 sessionId。 */
+            safely('注册「AI 请求打开串口面板」', () =>
+              scope.effect(() => {
+                let stopped = false
+                let lastId = ''
+                const timer = setInterval(async () => {
+                  if (stopped) return
+                  try {
+                    const response = await fetch(ROUTE + '/status', { headers: { 'cache-control': 'no-cache' } })
+                    const data = await response.json()
+                    const request = data && data.panel
+                    if (!request || !request.id || request.id === lastId) return
+                    if (Date.now() - Number(request.at || 0) > 60000) return
+                    const mounted = scope.sidebarRight.mounted
+                    const sessionId = typeof mounted?.getSnapshot === 'function' ? mounted.getSnapshot() : mounted
+                    if (!sessionId || String(sessionId) !== String(request.sessionId)) return
+                    lastId = String(request.id)
+                    scope.sidebarRight.openTabIn(sessionId, TAB_KIND)
+                    try {
+                      await fetch(ROUTE + '/panel-ack', {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json', 'x-dsh-sf': '1' },
+                        body: JSON.stringify({ id: request.id })
+                      })
+                    } catch {
+                      /* ack 失败就算了；lastId 已记住，不会重复弹 */
+                    }
+                  } catch {
+                    /* 拉不到状态就等下一轮 */
+                  }
+                }, 1500)
+                return () => {
+                  stopped = true
+                  clearInterval(timer)
+                }
+              }, 'dsh-serial-monitor: panel request')
             )
           })
         )

@@ -1,6 +1,6 @@
 {
   "name": "dsh-serial-monitor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "DSH 串口工具：右侧栏实时串口监视 + AI 工具（列口 / 开关 / 收发 / 等待回包），串口由宿主持有，刷新页面不断线",
   "author": "Cavon Lee",
