@@ -323,6 +323,58 @@ window.__ModuleLoader__.load({
 .sfs-jump{position:absolute;right:18px;bottom:84px;height:24px;padding:0 9px;border:.5px solid var(--dsw-alias-border-l2,rgba(15,17,21,.1));border-radius:12px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#1f2328);font:inherit;font-size:11px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);z-index:18}
 .sfs-tabtitle{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .sfs-tabtitle svg{display:block;width:14px;height:14px;flex:none}
+/* ── 连接页（A · 当前连接卡） ── */
+.sfs-connect-view{flex:1;min-width:0;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base,#fff)}
+.sfs-connect-head{height:52px;flex:none;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--dsw-alias-border-l2,rgba(15,17,21,.06))}
+.sfs-connect-title{font-size:13px;font-weight:600;letter-spacing:.1px;color:var(--dsw-alias-label-primary,#0f1115)}
+.sfs-connect-eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:9px;letter-spacing:.8px;color:#a0a5ad}
+.sfs-iconbtn{width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#6e747c);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.sfs-iconbtn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(38,49,72,.06))}
+.sfs-iconbtn:disabled{opacity:.5;cursor:default}
+.sfs-connect-page{flex:1;min-height:0;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.sfs-overline{font-size:10px;font-weight:600;letter-spacing:.9px;color:#8a9099}
+.sfs-current-card{box-sizing:border-box;padding:16px;border:.5px solid rgba(77,107,254,.16);border-radius:14px;background:#f8faff}
+.sfs-current-top{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.sfs-current-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:16px;font-weight:600;letter-spacing:.2px;color:var(--dsw-alias-label-primary,#0f1115)}
+.sfs-current-meta{margin-top:6px;padding-left:15px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:10.5px;color:var(--dsw-alias-label-secondary,#6e747c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfs-current-actions{margin-top:14px;padding-left:15px;display:flex;align-items:center;gap:8px}
+.sfs-primary-sm{height:34px;padding:0 14px;border:0;border-radius:9px;background:var(--sfs-accent);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(77,107,254,.22)}
+.sfs-primary-sm:hover{background:#3f5be8}
+.sfs-ghost-sm{height:34px;padding:0 12px;border:.5px solid var(--dsw-alias-border-l2,rgba(15,17,21,.1));border-radius:9px;background:#fff;color:var(--dsw-alias-label-secondary,#6e747c);font:inherit;font-size:12px;cursor:pointer}
+.sfs-ghost-sm:hover{background:rgba(38,49,72,.04)}
+.sfs-chip{font-size:9px;line-height:16px;padding:0 5px;border-radius:4px;font-weight:500;white-space:nowrap}
+.sfs-chip.ok{color:#15803d;background:#eaf8f0}
+.sfs-chip.accent{color:var(--sfs-accent);background:var(--sfs-accent-soft)}
+.sfs-chip.neutral{color:#6e747c;background:#f4f5f7}
+.sfs-section-head{display:flex;align-items:center;gap:8px;margin-top:2px}
+.sfs-section-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary,#0f1115)}
+.sfs-section-count{font-size:10.5px;color:#8a9099}
+.sfs-textbtn{height:28px;padding:0 4px;border:0;background:transparent;color:var(--dsw-alias-label-secondary,#6e747c);font:inherit;font-size:10.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sfs-textbtn:hover{color:var(--sfs-accent)}
+.sfs-ports{border:.5px solid var(--dsw-alias-border-l2,rgba(15,17,21,.08));border-radius:12px;background:#fff;overflow:hidden}
+.sfs-port{width:100%;height:54px;box-sizing:border-box;padding:0 12px;display:flex;align-items:center;gap:10px;border:0;border-top:.5px solid var(--dsw-alias-border-l2,rgba(15,17,21,.06));background:#fff;text-align:left;cursor:pointer;font:inherit}
+.sfs-port:first-child{border-top:0}
+.sfs-port.on{background:#f7f9ff}
+.sfs-port-check{width:18px;height:18px;flex:none;border-radius:50%;border:.5px solid #d5dae1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.sfs-port.on .sfs-port-check{background:var(--sfs-accent);border-color:var(--sfs-accent)}
+.sfs-port-ico{width:28px;height:28px;flex:none;border-radius:8px;background:#f4f5f7;color:#8a9099;display:inline-flex;align-items:center;justify-content:center}
+.sfs-port.on .sfs-port-ico{background:#e9efff;color:var(--sfs-accent)}
+.sfs-port-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sfs-port-name{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12.5px;font-weight:600;letter-spacing:.2px;color:var(--dsw-alias-label-primary,#0f1115)}
+.sfs-port-sub{font-size:10.5px;color:var(--dsw-alias-label-secondary,#6e747c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfs-port-empty{padding:18px 12px;text-align:center;font-size:10.5px;color:#8a9099}
+.sfs-baud-row{display:flex;align-items:center;gap:10px}
+.sfs-baud-label{width:52px;flex:none;font-size:11px;color:var(--dsw-alias-label-secondary,#6e747c)}
+.sfs-baud-select,.sfs-baud-input{flex:1;min-width:0;height:42px;box-sizing:border-box;padding:0 10px;border:.5px solid var(--dsw-alias-border-l2,rgba(15,17,21,.1));border-radius:10px;background:#fff;color:var(--dsw-alias-label-primary,#0f1115);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px;outline:none}
+.sfs-baud-select:focus,.sfs-baud-input:focus{border-color:rgba(77,107,254,.45)}
+.sfs-baud-unit{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:10.5px;color:#8a9099}
+.sfs-connect-action{height:44px;box-sizing:border-box;border-radius:12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.sfs-connect-action.outline{border:.5px solid #d9dee6;background:#fff;color:var(--dsw-alias-label-primary,#0f1115)}
+.sfs-connect-action.outline:hover:not(:disabled){background:rgba(38,49,72,.04)}
+.sfs-connect-action.primary{border:0;background:var(--sfs-accent);color:#fff;box-shadow:0 2px 6px rgba(77,107,254,.22)}
+.sfs-connect-action.primary:hover:not(:disabled){background:#3f5be8}
+.sfs-connect-action:disabled{opacity:.45;cursor:default;box-shadow:none}
+.sfs-connect-hint{font-size:10.5px;line-height:1.6;color:#8a9099;padding:0 2px}
 `
 
     function insertStyles() {
@@ -844,12 +896,187 @@ window.__ModuleLoader__.load({
           checked ? h('span', { className: 'sfs-check' }, CheckIcon({ size: 13 })) : null
         )
 
+      const currentPort = connected && ports ? ports.find((port) => port.path === status.path) : null
+      const currentMeta = connected
+        ? `${status.baudRate} · ${status.dataBits}${String(status.parity || 'none').toUpperCase().charAt(0)}${status.stopBits}` +
+          (currentPort && currentPort.friendlyName ? ` · ${currentPort.friendlyName}` : '')
+        : ''
+      const portRows =
+        ports && ports.length
+          ? ports.map((port) =>
+              h(
+                'button',
+                {
+                  key: port.path,
+                  type: 'button',
+                  className: 'sfs-port' + (path === port.path ? ' on' : ''),
+                  'aria-pressed': path === port.path ? 'true' : 'false',
+                  onClick: () => setPath(port.path)
+                },
+                h('span', { className: 'sfs-port-check' }, path === port.path ? CheckIcon({ size: 11 }) : null),
+                h('span', { className: 'sfs-port-ico' }, SerialIcon({ size: 15 })),
+                h(
+                  'span',
+                  { className: 'sfs-port-copy' },
+                  h('span', { className: 'sfs-port-name' }, port.path),
+                  h(
+                    'span',
+                    { className: 'sfs-port-sub' },
+                    port.friendlyName || port.manufacturer || ''
+                  )
+                ),
+                connected && status.path === port.path
+                  ? h('span', { className: 'sfs-chip ok' }, '已连接')
+                  : port.isUsb
+                    ? h('span', { className: 'sfs-chip neutral' }, 'USB')
+                    : null
+              )
+            )
+          : [h('div', { key: 'ports-empty', className: 'sfs-port-empty' }, portsLoading ? '正在找串口…' : '没有发现串口')]
+
+      const connectView = h(
+        'div',
+        { className: 'sfs-connect-view' },
+        h(
+          'div',
+          { className: 'sfs-connect-head' },
+          h('span', { className: 'sfs-connect-title' }, '串口'),
+          h('span', { className: 'sfs-connect-eyebrow' }, 'SERIAL'),
+          h('span', { className: 'sfs-grow' }),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'sfs-iconbtn',
+              'aria-label': '刷新串口列表',
+              title: '刷新串口列表',
+              disabled: portsLoading,
+              onClick: () => void refreshPorts()
+            },
+            RefreshIcon({ size: 15 })
+          )
+        ),
+        h(
+          'div',
+          { className: 'sfs-connect-page' },
+          connected ? h('div', { className: 'sfs-overline' }, '当前连接') : null,
+          connected
+            ? h(
+                'div',
+                { className: 'sfs-current-card' },
+                h(
+                  'div',
+                  { className: 'sfs-current-top' },
+                  h('span', { className: 'sfs-dot on' }),
+                  h('span', { className: 'sfs-current-path' }, status.path),
+                  h('span', { className: 'sfs-chip ok' }, '已连接'),
+                  h('span', { className: 'sfs-grow' }),
+                  status.shared
+                    ? h('span', { className: 'sfs-chip accent' }, status.sharedWith ? `共享 ${status.sharedWith}` : '共享')
+                    : null
+                ),
+                h('div', { className: 'sfs-current-meta' }, currentMeta),
+                h(
+                  'div',
+                  { className: 'sfs-current-actions' },
+                  h('button', { type: 'button', className: 'sfs-primary-sm', onClick: () => setView('log') }, '查看数据'),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'sfs-ghost-sm',
+                      disabled: busy,
+                      onClick: () => void disconnect()
+                    },
+                    '断开'
+                  )
+                )
+              )
+            : null,
+          h(
+            'div',
+            { className: 'sfs-section-head' },
+            h('span', { className: 'sfs-section-title' }, connected ? '换一个口' : '选择一个串口'),
+            h(
+              'span',
+              { className: 'sfs-section-count' },
+              portsLoading ? '正在找…' : ports ? `${ports.length} 个设备` : ''
+            ),
+            h('span', { className: 'sfs-grow' }),
+            h(
+              'button',
+              { type: 'button', className: 'sfs-textbtn', disabled: portsLoading, onClick: () => void refreshPorts() },
+              RefreshIcon({ size: 12 }),
+              '刷新'
+            )
+          ),
+          h('div', { className: 'sfs-ports' }, portRows),
+          h(
+            'div',
+            { className: 'sfs-baud-row' },
+            h('span', { className: 'sfs-baud-label' }, '波特率'),
+            customBaud
+              ? h('input', {
+                  className: 'sfs-baud-input',
+                  type: 'number',
+                  min: 1,
+                  value: Number.isFinite(baud) && baud > 0 ? String(baud) : '',
+                  title: '自定义波特率',
+                  'aria-label': '自定义波特率',
+                  onChange: (event) => {
+                    const value = Number(event.target.value)
+                    if (Number.isFinite(value) && value > 0) setBaud(Math.floor(value))
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') void connect()
+                  }
+                })
+              : h(
+                  'select',
+                  {
+                    className: 'sfs-baud-select',
+                    value: String(baud),
+                    disabled: busy,
+                    title: '波特率',
+                    'aria-label': '波特率',
+                    onChange: (event) => {
+                      if (event.target.value === '__custom') {
+                        setCustomBaud(true)
+                        return
+                      }
+                      setBaud(Number(event.target.value))
+                    }
+                  },
+                  baudOptions.map((value) => h('option', { key: value, value: String(value) }, String(value) + ' 波特')),
+                  h('option', { key: '__custom', value: '__custom' }, '其它…')
+                ),
+            h('span', { className: 'sfs-baud-unit' }, '8N1')
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'sfs-connect-action ' + (connected ? 'outline' : 'primary'),
+              disabled: busy || !path,
+              onClick: () => void connect()
+            },
+            SerialIcon({ size: 15 }),
+            busy ? '打开中…' : '连接选中的口'
+          ),
+          h(
+            'div',
+            { className: 'sfs-connect-hint' },
+            '同一个物理口可以被多个会话共享；后开的会话直接沿用现有连接和参数。'
+          )
+        )
+      )
+
       return h(
         'div',
         { className: 'sfs-root' },
         h(
           'div',
-          { className: 'sfs-head' },
+          { className: 'sfs-head', style: view === 'select' ? { display: 'none' } : undefined },
           h('span', { className: 'sfs-dot' + (connected ? ' on' : '') }),
           h('span', { className: 'sfs-name', title: connected ? status.path : '串口未连接' }, name),
           connected ? h('span', { className: 'sfs-baud', title: '波特率 · 数据位 / 校验 / 停止位' }, meta) : null,
@@ -936,88 +1163,7 @@ window.__ModuleLoader__.load({
                       )
                     })
               )
-            : h(
-                'div',
-                { className: 'sfs-empty' },
-                h(
-                  'div',
-                  { className: 'sfs-empty-inner' },
-                  h('div', { className: 'sfs-empty-icon' }, SerialIcon({ size: 28 })),
-                  h('div', { className: 'sfs-empty-title' }, connected ? '当前连接' : '串口未连接'),
-                  h(
-                    'div',
-                    { className: 'sfs-empty-sub' },
-                    connected
-                      ? `${status.path} · ${meta}${status.shared ? ` · 共享 ${status.sharedWith} 个会话` : ''}。可以查看数据，或换一个口。`
-                      : '选一个串口开始监视；AI 用串口不会自动弹面板。'
-                  ),
-                  connected
-                    ? h(
-                        'button',
-                        { type: 'button', className: 'sfs-connect', onClick: () => setView('log') },
-                        '查看当前数据'
-                      )
-                    : null,
-                  h(
-                    'select',
-                    {
-                      className: 'sfs-field',
-                      value: path,
-                      disabled: busy || portsLoading,
-                      onChange: (event) => setPath(event.target.value),
-                      title: '串口',
-                      'aria-label': '串口'
-                    },
-                    ports && ports.length
-                      ? ports.map((port) =>
-                          h(
-                            'option',
-                            { key: port.path, value: port.path },
-                            portLabel(port)
-                          )
-                        )
-                      : h('option', { value: '' }, portsLoading ? '正在找串口…' : '没有发现串口'),
-                    path && !knownPort ? h('option', { key: '__stale', value: path }, path + '（不在线）') : null
-                  ),
-                  customBaud
-                    ? h('input', {
-                        className: 'sfs-field',
-                        type: 'number',
-                        min: 1,
-                        value: Number.isFinite(baud) && baud > 0 ? String(baud) : '',
-                        title: '自定义波特率',
-                        'aria-label': '自定义波特率',
-                        onChange: (event) => {
-                          const value = Number(event.target.value)
-                          if (Number.isFinite(value) && value > 0) setBaud(Math.floor(value))
-                        },
-                        onKeyDown: (event) => {
-                          if (event.key === 'Enter') void connect()
-                        }
-                      })
-                    : h(
-                        'select',
-                        {
-                          className: 'sfs-field',
-                          value: String(baud),
-                          disabled: busy,
-                          title: '波特率',
-                          'aria-label': '波特率',
-                          onChange: (event) => {
-                            if (event.target.value === '__custom') {
-                              setCustomBaud(true)
-                              return
-                            }
-                            setBaud(Number(event.target.value))
-                          }
-                        },
-                        baudOptions.map((value) => h('option', { key: value, value: String(value) }, String(value) + ' 波特')),
-                        h('option', { key: '__custom', value: '__custom' }, '其它…')
-                      ),
-                  h('button', { type: 'button', className: 'sfs-connect', disabled: busy || !path, onClick: () => void connect() }, busy ? '打开中…' : '连接'),
-                  h('button', { type: 'button', className: 'sfs-refresh', disabled: portsLoading, onClick: () => void refreshPorts() }, portsLoading ? '正在刷新…' : '刷新串口列表')
-                )
-              ),
+            : connectView,
           showLog ? h('div', { className: 'sfs-fade' }) : null
         ),
         showLog && !stick && logLines.length
