@@ -11,7 +11,7 @@
 - 右侧栏实时串口监视：文本 / HEX、时间戳、复制、清空、发送历史。
 - 7 个 AI 工具：列口 / 打开 / 关闭 / 状态 / 发送 / 读取 / 清空；发送默认等 800ms 把回包一起返回。
 - AI 与人在**同一个口**上收发：AI 发的行标 **AI**，人发的 AI 也读得到。
-- AI 打开串口不会自动弹面板；需要你看时，AI 可以显式调 `sf_serial_panel` 打开（只开在发起会话，只影响 UI）。
+- AI 打开串口不会自动弹面板；需要你看时，AI 可以显式调 `serial_panel` 打开（只开在发起会话，只影响 UI）。
 - 串口由宿主持有，刷新页面不断线，AI 不依赖面板。
 - 随插件注册 `serial` 技能：什么时候该开串口、怎么发 / 等回包，以及口被占用、波特率、ESP32 复位这些坑。
 - 界面按 DeepSeek 外观：浮底圆角输入条、蓝色圆形发送、全宽日志，次要操作收进 `…`。
@@ -40,20 +40,20 @@ pnpm install
 2. 选串口 + 波特率 → **连接**；设备输出实时出现，AI 发的命令标 **AI**。
 3. 底部输入条回车发送；条内 `HEX` 切换十六进制发送，`LF` 选行尾。
 4. 右上角 `…`：刷新 / 复制 / 清空 / HEX 显示 / 时间戳。
-5. AI 想让你看串口时，会显式调 `sf_serial_panel`；它只打开面板，不开关串口，也不会弹到别的会话。
+5. AI 想让你看串口时，会显式调 `serial_panel`；它只打开面板，不开关串口，也不会弹到别的会话。
 
 ### AI tools
 
 | Tool | Purpose |
 |---|---|
-| `sf_serial_ports` | 列串口（USB 优先），带名称 / 厂商 / VID·PID / SN |
-| `sf_serial_open` | 打开（默认 115200 8N1），换参数会先关再开 |
-| `sf_serial_close` | 关闭 |
-| `sf_serial_status` | 连接状态 + 收发统计 + 最近几行 |
-| `sf_serial_send` | 发文本 / 十六进制，**默认等 800ms 把回包一起返回**；可 `until` 等某段文字 |
-| `sf_serial_read` | 读上次之后的新数据（不重复），`waitMs` 可盯着等 |
-| `sf_serial_clear` | 清缓冲 |
-| `sf_serial_panel` | AI **显式请求**在发起会话打开右侧栏「串口」面板（只影响 UI，不开关串口） |
+| `serial_ports` | 列串口（USB 优先），带名称 / 厂商 / VID·PID / SN |
+| `serial_open` | 打开（默认 115200 8N1），换参数会先关再开 |
+| `serial_close` | 关闭 |
+| `serial_status` | 连接状态 + 收发统计 + 最近几行 |
+| `serial_send` | 发文本 / 十六进制，**默认等 800ms 把回包一起返回**；可 `until` 等某段文字 |
+| `serial_read` | 读上次之后的新数据（不重复），`waitMs` 可盯着等 |
+| `serial_clear` | 清缓冲 |
+| `serial_panel` | AI **显式请求**在发起会话打开右侧栏「串口」面板（只影响 UI，不开关串口） |
 
 ### Skill
 
@@ -69,7 +69,7 @@ pnpm install
   不是浏览器 Web Serial：所以 AI 工具、面板、刷新后的页面看到的是**同一个口**。
 - 收到的数据进**环形缓冲**（512 KB / 4000 块），面板按 `seq` 追平，AI 工具按自己的游标读新数据。
 - 面板实时流优先 **SSE**（`GET /dsh-serial-monitor/events`）；SSE 连不上自动退到 400ms 轮询（`/pending`）。
-- 路由只挂自己的前缀 `/dsh-serial-monitor`；`POST` 一律要求 `x-dsh-sf: 1`；**绝不碰 `registerFallback` / `tapIndex`**。
+- 路由只挂自己的前缀 `/dsh-serial-monitor`；`POST` 一律要求 `x-dsh-serial: 1`；**绝不碰 `registerFallback` / `tapIndex`**。
 - 右侧栏是**可选依赖**：用 `ctx.inject(['sidebarRightTabs','sidebarRight'])` 包起来，没有右侧栏的 profile 里这段整体跳过。
 - 前端只依赖 React（由 DSH 模块表提供），没有额外 UI 库。
 
@@ -78,7 +78,7 @@ pnpm install
 - **一个宿主只有一个串口会话**（不是每个会话一个）：多窗口 / 多会话看到的是同一个口，后开的会顶掉先开的。
 - 日志只在内存，**不落盘**；刷新页面后面板会重放当前缓冲（最多 512 KB），宿主重启就没了。
 - 依赖本机串口驱动；蓝牙串口（COM 口但连不上）会打开失败，报错里会说明。
-- 没有自动重连 / 断线重开：USB 拔了要重新点连接（或让 AI 调 `sf_serial_open`）。
+- 没有自动重连 / 断线重开：USB 拔了要重新点连接（或让 AI 调 `serial_open`）。
 - `serialport` 是原生依赖；没有预编译包的平台需要本地编译工具链。
 
 ## Development

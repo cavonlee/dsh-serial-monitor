@@ -1,7 +1,7 @@
 /**
  * dsh-serial-monitor —— 客户端半边：右侧边栏一页「串口」。
  *
- * 落位（按 live Slot 契约核对，与 dsh-sf-projects 同一套）：
+ * 落位（按 live Slot 契约核对，参照右侧栏插件）：
  *   · `sidebarRightTabs.register({ id, kind, keepMounted, priority:'extension', title, guide })` —— tab 类型；
  *   · `sidebar.right.pane.tab` / `sidebar.right.pane.tab.title` 两个 keyed slot，key **都用实现 id**；
  *   · 右侧栏是**可选依赖**：用 `ctx.inject(['sidebarRightTabs'], scope => …)` 包起来，
@@ -12,7 +12,7 @@
  *   GET  /ports                  串口列表
  *   GET  /events                 SSE 实时流（优先）
  *   GET  /pending?since=         轮询兜底（SSE 不通时）
- *   POST /open /close /write /clear   （要 x-dsh-sf: 1）
+ *   POST /open /close /write /clear   （要 x-dsh-serial: 1）
  *
  * 界面口径：跟套件其他插件一致 —— 只用 DSH 主题变量、图标 1.5 描边、无框图标按钮、
  * 空态给一句可操作的话、不显示本机绝对路径。
@@ -40,10 +40,6 @@ window.__ModuleLoader__.load({
       viewHex: 'dsh-serial-monitor:view-hex',
       viewTime: 'dsh-serial-monitor:view-time'
     }
-    /** 旧包名 `dsh-sf-serial` 的键：第一次读新键时迁移，别让改名把用户选的口 / 波特率清掉。 */
-    const LEGACY_STORE = Object.fromEntries(
-      Object.entries(STORE).map(([name, key]) => [key, key.replace('dsh-serial-monitor:', 'dsh-sf-serial:')])
-    )
     const ICON_STROKE = 1.5
 
     /* ────────────────────────────── 小工具 ────────────────────────────── */
@@ -51,17 +47,7 @@ window.__ModuleLoader__.load({
     function loadString(key, fallback) {
       try {
         const value = window.localStorage.getItem(key)
-        if (value !== null) return value
-        const legacyKey = LEGACY_STORE[key]
-        if (legacyKey) {
-          const old = window.localStorage.getItem(legacyKey)
-          if (old !== null) {
-            window.localStorage.setItem(key, old)
-            window.localStorage.removeItem(legacyKey)
-            return old
-          }
-        }
-        return fallback
+        return value === null ? fallback : value
       } catch {
         return fallback
       }
@@ -167,7 +153,7 @@ window.__ModuleLoader__.load({
     const postJson = (path, body) =>
       request(path, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-dsh-sf': '1' },
+        headers: { 'content-type': 'application/json', 'x-dsh-serial': '1' },
         body: JSON.stringify(body || {})
       })
 
@@ -1109,7 +1095,7 @@ window.__ModuleLoader__.load({
                 'dsh-serial-monitor: tab title'
               )
             )
-            /* AI 显式调 sf_serial_panel 时，才在**发起会话**打开面板。
+            /* AI 显式调 serial_panel 时，才在**发起会话**打开面板。
                ⛔ 不是「开串口就弹」，也不是「哪个会话在屏幕就弹哪个」——只认请求里的 sessionId。 */
             safely('注册「AI 请求打开串口面板」', () =>
               scope.effect(() => {
@@ -1131,7 +1117,7 @@ window.__ModuleLoader__.load({
                     try {
                       await fetch(ROUTE + '/panel-ack', {
                         method: 'POST',
-                        headers: { 'content-type': 'application/json', 'x-dsh-sf': '1' },
+                        headers: { 'content-type': 'application/json', 'x-dsh-serial': '1' },
                         body: JSON.stringify({ id: request.id })
                       })
                     } catch {

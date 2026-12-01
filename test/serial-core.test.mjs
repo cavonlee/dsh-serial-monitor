@@ -172,14 +172,14 @@ test('两个会话的读取游标互不干扰', async () => {
   const agentA = { agent: { id: 'session-a' } }
   const agentB = { agent: { id: 'session-b' } }
   try {
-    await tools.get('sf_serial_open').execute({ path: 'COM9' }, agentA)
+    await tools.get('serial_open').execute({ path: 'COM9' }, agentA)
     const device = RecordingPort.instances[0]
     device.receive('hello')
-    const first = await tools.get('sf_serial_read').execute({}, agentA)
+    const first = await tools.get('serial_read').execute({}, agentA)
     assert.match(first, /hello/)
-    const second = await tools.get('sf_serial_read').execute({}, agentB)
+    const second = await tools.get('serial_read').execute({}, agentB)
     assert.match(second, /hello/, '另一个会话还能读到同一段数据')
-    const again = await tools.get('sf_serial_read').execute({}, agentA)
+    const again = await tools.get('serial_read').execute({}, agentA)
     assert.match(again, /没有收到新数据/)
   } finally {
     await api.hub.dispose()
@@ -242,14 +242,14 @@ test('AI 请求打开面板只带发起会话，ack 后清掉', async () => {
     return JSON.parse(text)
   }
   try {
-    const message = await tools.get('sf_serial_panel').execute({}, { agent: { id: 'session-panel' } })
+    const message = await tools.get('serial_panel').execute({}, { agent: { id: 'session-panel' } })
     assert.match(message, /已请求/)
 
     const first = await call('GET', '/dsh-serial-monitor/status')
     assert.equal(first.panel.sessionId, 'session-panel')
     assert.ok(first.panel.id)
 
-    const ack = await call('POST', '/dsh-serial-monitor/panel-ack', { 'x-dsh-sf': '1' }, { id: first.panel.id })
+    const ack = await call('POST', '/dsh-serial-monitor/panel-ack', { 'x-dsh-serial': '1' }, { id: first.panel.id })
     assert.equal(ack.ok, true)
 
     const second = await call('GET', '/dsh-serial-monitor/status')
@@ -302,14 +302,14 @@ test('插件注册 8 个工具 + 前缀路由 + serial 技能，工具能列串�
   const api = apply(ctx)
   try {
     assert.deepEqual([...tools.keys()].sort(), [
-      'sf_serial_clear',
-      'sf_serial_close',
-      'sf_serial_open',
-      'sf_serial_panel',
-      'sf_serial_ports',
-      'sf_serial_read',
-      'sf_serial_send',
-      'sf_serial_status'
+      'serial_clear',
+      'serial_close',
+      'serial_open',
+      'serial_panel',
+      'serial_ports',
+      'serial_read',
+      'serial_send',
+      'serial_status'
     ])
     assert.equal(routes.length, 1)
     assert.equal(routes[0].kind, 'prefix')
@@ -320,16 +320,16 @@ test('插件注册 8 个工具 + 前缀路由 + serial 技能，工具能列串�
     assert.equal(skills[0].source, 'runtime')
     assert.equal(skills[0].resourceBase.kind, 'directory')
     assert.match(skills[0].description, /串口/)
-    assert.match(skills[0].content, /sf_serial_ports/)
+    assert.match(skills[0].content, /serial_ports/)
 
-    const ports = await tools.get('sf_serial_ports').execute({})
+    const ports = await tools.get('serial_ports').execute({})
     assert.match(ports, /发现|没有发现/)
 
-    const status = await tools.get('sf_serial_status').execute({})
+    const status = await tools.get('serial_status').execute({})
     assert.match(status, /串口/)
 
     // 未打开时发送 / 读取给出可读提示，而不是抛异常
-    const sent = await tools.get('sf_serial_send').execute({ data: 'AT' })
+    const sent = await tools.get('serial_send').execute({ data: 'AT' })
     assert.match(sent, /还没打开/)
 
     // 路由：GET /ports 回 JSON
