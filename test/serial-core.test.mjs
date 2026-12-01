@@ -147,7 +147,7 @@ test('renderChunks 支持 text / hex / both', () => {
   assert.match(renderChunks(chunks, { format: 'both' }), /hex: 4F 4B 0A/)
 })
 
-test('两个会话的读取游标互不干扰', async () => {
+test('两个会话可以同时打开不同串口，读取互不干扰', async () => {
   const tools = new Map()
   const disposers = []
   const ctx = {
@@ -167,22 +167,35 @@ test('两个会话的读取游标互不干扰', async () => {
     on: () => () => {}
   }
   const api = apply(ctx)
-  api.hub.SerialPortImpl = RecordingPort
+  const hubA = api.hubForSession('session-a')
+  const hubB = api.hubForSession('session-b')
+  hubA.SerialPortImpl = RecordingPort
+  hubB.SerialPortImpl = RecordingPort
   RecordingPort.instances = []
   const agentA = { agent: { id: 'session-a' } }
   const agentB = { agent: { id: 'session-b' } }
   try {
     await tools.get('serial_open').execute({ path: 'COM9' }, agentA)
-    const device = RecordingPort.instances[0]
-    device.receive('hello')
+    const deviceA = RecordingPort.instances[0]
+    await tools.get('serial_open').execute({ path: 'COM8' }, agentB)
+    const deviceB = RecordingPort.instances[1]
+    assert.equal(hubA.status().path, 'COM9')
+    assert.equal(hubB.status().path, 'COM8')
+
+    deviceA.receive('hello')
+    deviceB.receive('world')
     const first = await tools.get('serial_read').execute({}, agentA)
     assert.match(first, /hello/)
     const second = await tools.get('serial_read').execute({}, agentB)
-    assert.match(second, /hello/, '另一个会话还能读到同一段数据')
+    assert.match(second, /world/)
     const again = await tools.get('serial_read').execute({}, agentA)
     assert.match(again, /没有收到新数据/)
+
+    await tools.get('serial_close').execute({}, agentA)
+    assert.equal(hubA.isOpen(), false)
+    assert.equal(hubB.isOpen(), true, '关 A 不影响 B')
   } finally {
-    await api.hub.dispose()
+    for (const hub of api.hubs.values()) await hub.dispose()
     for (const dispose of disposers) {
       try {
         await dispose()
@@ -255,7 +268,7 @@ test('AI 请求打开面板只带发起会话，ack 后清掉', async () => {
     const second = await call('GET', '/dsh-serial-monitor/status')
     assert.equal(second.panel, null)
   } finally {
-    await api.hub.dispose()
+    for (const hub of api.hubs.values()) await hub.dispose()
     for (const dispose of disposers) {
       try {
         await dispose()
@@ -350,7 +363,7 @@ test('插件注册 8 个工具 + 前缀路由 + serial 技能，工具能列串�
     assert.equal(parsed.ok, true)
     assert.ok(Array.isArray(parsed.ports))
   } finally {
-    await api.hub.dispose()
+    for (const hub of api.hubs.values()) await hub.dispose()
     for (const dispose of disposers) {
       try {
         await dispose()

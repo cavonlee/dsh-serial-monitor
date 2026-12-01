@@ -347,7 +347,10 @@ window.__ModuleLoader__.load({
 
     /* ────────────────────────────── 面板 ────────────────────────────── */
 
-    function SerialPanel() {
+    function SerialPanel(props) {
+      const sessionId = props && props.sessionId ? String(props.sessionId) : ''
+      const sessionQuery = sessionId ? '?session=' + encodeURIComponent(sessionId) : ''
+      const sessionSuffix = sessionId ? '&session=' + encodeURIComponent(sessionId) : ''
       const [status, setStatus] = react.useState(null)
       const [ports, setPorts] = react.useState(null)
       const [portsLoading, setPortsLoading] = react.useState(false)
@@ -510,7 +513,7 @@ window.__ModuleLoader__.load({
           const tick = async () => {
             if (stopped) return
             try {
-              const data = await getJson('/pending?since=' + lastSeq.current + '&limit=500')
+              const data = await getJson('/pending?since=' + lastSeq.current + '&limit=500' + sessionSuffix)
               if (stopped) return
               if (data.status) applyStatus(data.status)
               if (data.missed && lastSeq.current > 0) resetLog()
@@ -525,7 +528,7 @@ window.__ModuleLoader__.load({
         }
 
         try {
-          source = new EventSource(ROUTE + '/events')
+          source = new EventSource(ROUTE + '/events' + sessionQuery)
           source.addEventListener('status', (event) => {
             gotEvent = true
             setLive('sse')
@@ -582,7 +585,7 @@ window.__ModuleLoader__.load({
             /* 已经关了 */
           }
         }
-      }, [applyChunk, applyStatus, resetLog])
+      }, [applyChunk, applyStatus, resetLog, sessionQuery])
 
       /* 状态轮询：SSE 只推数据块，收 / 发的字节数得单独刷新（断开、出错也靠它跟上） */
       react.useEffect(() => {
@@ -591,7 +594,7 @@ window.__ModuleLoader__.load({
         const tick = async () => {
           if (stopped) return
           try {
-            const data = await getJson('/status')
+            const data = await getJson('/status' + sessionQuery)
             if (!stopped && data.status) applyStatus(data.status)
           } catch {
             /* 拉不到就等下一轮 */
@@ -603,7 +606,7 @@ window.__ModuleLoader__.load({
           stopped = true
           if (timer) clearTimeout(timer)
         }
-      }, [applyStatus])
+      }, [applyStatus, sessionQuery])
 
       /* 记住选项 */
       react.useEffect(() => saveString(STORE.path, path), [path])
@@ -645,7 +648,7 @@ window.__ModuleLoader__.load({
         setBusy(true)
         setError('')
         try {
-          const data = await postJson('/open', { path, baudRate: baud, dataBits: 8, stopBits: 1, parity: 'none' })
+          const data = await postJson('/open' + sessionQuery, { path, baudRate: baud, dataBits: 8, stopBits: 1, parity: 'none' })
           const previous = statusRef.current
           const next = data.status
           applyStatus(next)
@@ -659,31 +662,31 @@ window.__ModuleLoader__.load({
         } finally {
           setBusy(false)
         }
-      }, [applyStatus, baud, path, resetLog])
+      }, [applyStatus, baud, path, resetLog, sessionQuery])
 
       const disconnect = react.useCallback(async () => {
         setBusy(true)
         setError('')
         try {
-          const data = await postJson('/close', {})
+          const data = await postJson('/close' + sessionQuery, {})
           applyStatus(data.status)
         } catch (failure) {
           setError(shortPaths(describe(failure)))
         } finally {
           setBusy(false)
         }
-      }, [applyStatus])
+      }, [applyStatus, sessionQuery])
 
       const clear = react.useCallback(async () => {
         resetLog()
         setError('')
         try {
-          const data = await postJson('/clear', {})
+          const data = await postJson('/clear' + sessionQuery, {})
           applyStatus(data.status)
         } catch (failure) {
           setError(shortPaths(describe(failure)))
         }
-      }, [applyStatus, resetLog])
+      }, [applyStatus, resetLog, sessionQuery])
 
       const send = react.useCallback(async () => {
         if (!input.length) return
@@ -694,7 +697,7 @@ window.__ModuleLoader__.load({
         setBusy(true)
         setError('')
         try {
-          const data = await postJson('/write', { data: input, encoding: hexSend ? 'hex' : 'text', lineEnding: ending })
+          const data = await postJson('/write' + sessionQuery, { data: input, encoding: hexSend ? 'hex' : 'text', lineEnding: ending })
           applyStatus(data.status)
           const list = history.current
           if (list[list.length - 1] !== input) list.push(input)
@@ -706,7 +709,7 @@ window.__ModuleLoader__.load({
         } finally {
           setBusy(false)
         }
-      }, [applyStatus, ending, hexSend, input, status])
+      }, [applyStatus, ending, hexSend, input, status, sessionQuery])
 
       const onInputKeyDown = react.useCallback(
         (event) => {
@@ -1104,8 +1107,13 @@ window.__ModuleLoader__.load({
                 const timer = setInterval(async () => {
                   if (stopped) return
                   try {
-                    const response = await fetch(ROUTE + '/status', { headers: { 'cache-control': 'no-cache' } })
-                    const data = await response.json()
+                    let response = await fetch(ROUTE + '/panel', { headers: { 'cache-control': 'no-cache' } })
+                    let data = response.ok ? await response.json() : null
+                    if (!data || !data.panel) {
+                      /* 兼容还没有 /panel 的旧宿主：旧的 /status 也带 panel */
+                      response = await fetch(ROUTE + '/status', { headers: { 'cache-control': 'no-cache' } })
+                      data = await response.json()
+                    }
                     const request = data && data.panel
                     if (!request || !request.id || request.id === lastId) return
                     if (Date.now() - Number(request.at || 0) > 60000) return
