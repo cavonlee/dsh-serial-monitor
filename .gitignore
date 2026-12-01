@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.deps/
+
+# secrets / environment
+.env*
+*.secret
+secrets.*
+credentials.*
+*.pem
+*.key
+
+# editors / OS
+.vscode/
+.idea/
+.claude/
+.DS_Store
+
+# python
+__pycache__/
+.venv/
+.pio/
+
+# local design canvas (contains captured device logs)
+designs/
+
+# logs
+*.log

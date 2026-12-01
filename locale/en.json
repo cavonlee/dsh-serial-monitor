@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Serial console",
+    "description": "Live serial port monitor in the right sidebar, with AI tools to list, open, send to, read from, and wait on a serial port. The port is held by the Host, so it survives page reloads and stays usable while the panel is closed.",
+    "detail": "docs/DETAIL.md"
+  }
+}
