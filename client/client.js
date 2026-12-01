@@ -4,8 +4,8 @@
  * 落位（按 live Slot 契约核对，与 dsh-sf-projects 同一套）：
  *   · `sidebarRightTabs.register({ id, kind, keepMounted, priority:'extension', title, guide })` —— tab 类型；
  *   · `sidebar.right.pane.tab` / `sidebar.right.pane.tab.title` 两个 keyed slot，key **都用实现 id**；
- *   · 右侧栏是**可选依赖**：用 `ctx.inject(['sidebarRightTabs','sidebarRight'], scope => …)` 包起来，
- *     没有右侧栏的 profile 里整段不跑，插件其余部分不受影响。
+ *   · 右侧栏是**可选依赖**：用 `ctx.inject(['sidebarRightTabs'], scope => …)` 包起来，
+ *     没有右侧栏的 profile 里整段不跑，插件其余部分不受影响；**不自动弹面板**。
  *
  * 数据全走宿主半边（前缀 /dsh-serial-monitor）：
  *   GET  /status                 当前连接状态
@@ -923,7 +923,7 @@ window.__ModuleLoader__.load({
                   { className: 'sfs-empty-inner' },
                   h('div', { className: 'sfs-empty-icon' }, SerialIcon({ size: 28 })),
                   h('div', { className: 'sfs-empty-title' }, '串口未连接'),
-                  h('div', { className: 'sfs-empty-sub' }, '选一个串口开始监视；AI 打开时面板会自动出现。'),
+                  h('div', { className: 'sfs-empty-sub' }, '选一个串口开始监视；AI 用串口不会自动弹面板。'),
                   h(
                     'select',
                     {
@@ -1068,7 +1068,7 @@ window.__ModuleLoader__.load({
         safely('注入样式', () => ctx.effect(insertStyles, 'dsh-serial-monitor: styles'))
 
         safely('注册右侧栏（可选依赖 sidebarRightTabs）', () =>
-          ctx.inject(['sidebarRightTabs', 'sidebarRight'], (scope) => {
+          ctx.inject(['sidebarRightTabs'], (scope) => {
             safely('注册串口 tab 类型', () =>
               scope.effect(
                 () =>
@@ -1108,39 +1108,6 @@ window.__ModuleLoader__.load({
                   ),
                 'dsh-serial-monitor: tab title'
               )
-            )
-            /* AI 打开串口时，自动把这个页签打开，让用户直接看到收发。
-               ⛔ 每个「打开」只自动弹一次：用户手动关掉后不再抢；换一个连接（openedAt 变）才会再弹。 */
-            safely('注册「AI 打开串口时自动展开面板」', () =>
-              scope.effect(() => {
-                let stopped = false
-                let lastOpenedAt = 0
-                const timer = setInterval(async () => {
-                  if (stopped) return
-                  try {
-                    const response = await fetch(ROUTE + '/status', { headers: { 'cache-control': 'no-cache' } })
-                    const data = await response.json()
-                    const next = data && data.status
-                    if (!next || !next.connected || !next.openedAt || next.openedBy !== 'ai') {
-                      lastOpenedAt = 0
-                      return
-                    }
-                    if (next.openedAt === lastOpenedAt) return
-                    lastOpenedAt = next.openedAt
-                    const mounted = scope.sidebarRight.mounted
-                    const sessionId = typeof mounted?.getSnapshot === 'function' ? mounted.getSnapshot() : mounted
-                    if (!sessionId) return
-                    const tabs = scope.sidebarRight.tabsIn(sessionId)
-                    if (!tabs.some((tab) => tab.kind === TAB_KIND)) scope.sidebarRight.openTabIn(sessionId, TAB_KIND)
-                  } catch {
-                    /* 拉不到状态就算了，不影响打开面板 */
-                  }
-                }, 2500)
-                return () => {
-                  stopped = true
-                  clearInterval(timer)
-                }
-              }, 'dsh-serial-monitor: auto-open')
             )
           })
         )
