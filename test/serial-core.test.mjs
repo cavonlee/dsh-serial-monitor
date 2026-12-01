@@ -235,9 +235,11 @@ test('同一个口第二个会话直接共享，最后一个断开才关口', as
   const agentB = { agent: { id: 'session-b' } }
   try {
     await tools.get('serial_open').execute({ path: 'COM9' }, agentA)
-    const second = await tools.get('serial_open').execute({ path: 'COM9' }, agentB)
+    const second = await tools.get('serial_open').execute({ path: 'COM9', baudRate: 9600 }, agentB)
     assert.match(second, /已经开着|共享/)
+    assert.match(second, /参数没有改/, '共享时使用现有参数，不重开')
     assert.equal(RecordingPort.instances.length, 1, '同一个物理口只开一次')
+    assert.equal(RecordingPort.instances[0].options.baudRate, 115200)
 
     const entry = api.ports.get('COM9')
     assert.equal(entry.sessions.size, 2)
