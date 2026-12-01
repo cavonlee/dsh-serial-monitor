@@ -369,6 +369,10 @@ window.__ModuleLoader__.load({
       const [stick, setStick] = react.useState(true)
       const [live, setLive] = react.useState('connecting')
       const [menuOpen, setMenuOpen] = react.useState(false)
+      /** 'select' = 选口/连接页；'log' = 收发页。面板每次打开默认落到选口页。 */
+      const [view, setView] = react.useState('select')
+      const active = props && props.active !== undefined ? Boolean(props.active) : true
+      const wasActive = react.useRef(active)
 
       const logEl = react.useRef(null)
       const lastSeq = react.useRef(0)
@@ -415,8 +419,22 @@ window.__ModuleLoader__.load({
       const applyStatus = react.useCallback((value) => {
         if (!value) return
         statusRef.current = value
-        setStatus(value)
+        setStatus((previous) => ({
+          ...value,
+          shared: value.shared !== undefined ? value.shared : previous && previous.shared,
+          sharedWith: value.sharedWith !== undefined ? value.sharedWith : previous && previous.sharedWith
+        }))
       }, [])
+
+      react.useEffect(() => {
+        if (!status || !status.connected) setView('select')
+      }, [status && status.connected])
+
+      react.useEffect(() => {
+        /* 页签从隐藏变回活动时，重新落到选口页；已经打开且一直可见时不动。 */
+        if (active && !wasActive.current) setView('select')
+        wasActive.current = active
+      }, [active])
 
       const applyChunk = react.useCallback((chunk) => {
         if (!chunk || typeof chunk.seq !== 'number') return
@@ -585,7 +603,7 @@ window.__ModuleLoader__.load({
             /* 已经关了 */
           }
         }
-      }, [applyChunk, applyStatus, resetLog, sessionQuery])
+      }, [applyChunk, applyStatus, resetLog, sessionQuery, status && status.path])
 
       /* 状态轮询：SSE 只推数据块，收 / 发的字节数得单独刷新（断开、出错也靠它跟上） */
       react.useEffect(() => {
@@ -595,7 +613,11 @@ window.__ModuleLoader__.load({
           if (stopped) return
           try {
             const data = await getJson('/status' + sessionQuery)
-            if (!stopped && data.status) applyStatus(data.status)
+            if (!stopped && data.status) {
+              data.status.shared = data.shared
+              data.status.sharedWith = data.sharedWith
+              applyStatus(data.status)
+            }
           } catch {
             /* 拉不到就等下一轮 */
           }
@@ -651,11 +673,16 @@ window.__ModuleLoader__.load({
           const data = await postJson('/open' + sessionQuery, { path, baudRate: baud, dataBits: 8, stopBits: 1, parity: 'none' })
           const previous = statusRef.current
           const next = data.status
+          if (next) {
+            next.shared = data.shared
+            next.sharedWith = data.sharedWith
+          }
           applyStatus(next)
           if (next && next.connected && (!previous || !previous.connected || previous.path !== next.path)) {
             resetLog()
             lastSeq.current = Number(next.seq) || 0
           }
+          if (next && next.connected) setView('log')
           setCustomBaud(false)
         } catch (failure) {
           setError(shortPaths(describe(failure)))
@@ -670,6 +697,7 @@ window.__ModuleLoader__.load({
         try {
           const data = await postJson('/close' + sessionQuery, {})
           applyStatus(data.status)
+          setView('select')
         } catch (failure) {
           setError(shortPaths(describe(failure)))
         } finally {
@@ -771,6 +799,7 @@ window.__ModuleLoader__.load({
       }, [flashCopied, logLines, showTime, viewHex])
 
       const connected = Boolean(status && status.connected)
+      const showLog = connected && view === 'log'
       const openedByAi = connected && status.openedBy === 'ai'
       const knownPort = ports && ports.some((port) => port.path === path)
       const name = connected ? status.path : '未连接'
@@ -840,6 +869,9 @@ window.__ModuleLoader__.load({
                 live === 'sse' ? '实时' : live === 'poll' ? '轮询' : live === 'down' ? '断开' : '…'
               )
             : null,
+          showLog
+            ? h('button', { type: 'button', className: 'sfs-disconnect', disabled: busy, onClick: () => setView('select') }, '换口')
+            : null,
           connected
             ? h('button', { type: 'button', className: 'sfs-disconnect', disabled: busy, onClick: () => void disconnect() }, '断开')
             : null,
@@ -877,7 +909,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'sfs-body' },
-          connected
+          showLog
             ? h(
                 'div',
                 { className: 'sfs-log', ref: logEl, onScroll },
@@ -911,8 +943,21 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'sfs-empty-inner' },
                   h('div', { className: 'sfs-empty-icon' }, SerialIcon({ size: 28 })),
-                  h('div', { className: 'sfs-empty-title' }, '串口未连接'),
-                  h('div', { className: 'sfs-empty-sub' }, '选一个串口开始监视；AI 用串口不会自动弹面板。'),
+                  h('div', { className: 'sfs-empty-title' }, connected ? '当前连接' : '串口未连接'),
+                  h(
+                    'div',
+                    { className: 'sfs-empty-sub' },
+                    connected
+                      ? `${status.path} · ${meta}${status.shared ? ` · 共享 ${status.sharedWith} 个会话` : ''}。可以查看数据，或换一个口。`
+                      : '选一个串口开始监视；AI 用串口不会自动弹面板。'
+                  ),
+                  connected
+                    ? h(
+                        'button',
+                        { type: 'button', className: 'sfs-connect', onClick: () => setView('log') },
+                        '查看当前数据'
+                      )
+                    : null,
                   h(
                     'select',
                     {
@@ -973,14 +1018,14 @@ window.__ModuleLoader__.load({
                   h('button', { type: 'button', className: 'sfs-refresh', disabled: portsLoading, onClick: () => void refreshPorts() }, portsLoading ? '正在刷新…' : '刷新串口列表')
                 )
               ),
-          connected ? h('div', { className: 'sfs-fade' }) : null
+          showLog ? h('div', { className: 'sfs-fade' }) : null
         ),
-        connected && !stick && logLines.length
+        showLog && !stick && logLines.length
           ? h('button', { type: 'button', className: 'sfs-jump', onClick: jumpToLatest }, '↓ 最新')
           : null,
         h(
           'div',
-          { className: 'sfs-composer' },
+          { className: 'sfs-composer', style: view === 'select' ? { display: 'none' } : undefined },
           h('span', { className: 'sfs-prompt' }, '›'),
           h('input', {
             className: 'sfs-input',
@@ -1037,7 +1082,7 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'sfs-foot' },
+          { className: 'sfs-foot', style: view === 'select' ? { display: 'none' } : undefined },
           openedByAi ? 'AI 正在用这个串口；你发的也会进同一条线' : 'AI 与你在同一串口上收发'
         ),
         copied ? h('div', { className: 'sfs-toast' }, copied) : null

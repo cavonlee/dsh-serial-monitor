@@ -78,6 +78,12 @@ class RecordingPort extends FakePort {
 }
 RecordingPort.instances = []
 
+const fakeHubFactory = () => {
+  const hub = new SerialHub()
+  hub.SerialPortImpl = RecordingPort
+  return hub
+}
+
 test('打开 / 收 / 发 / 读游标 / 清空', async () => {
   RecordingPort.instances = []
   const hub = new SerialHub({ maxChunks: 10, maxBytes: 4096, SerialPortImpl: RecordingPort })
@@ -166,11 +172,7 @@ test('两个会话可以同时打开不同串口，读取互不干扰', async ()
     },
     on: () => () => {}
   }
-  const api = apply(ctx)
-  const hubA = api.hubForSession('session-a')
-  const hubB = api.hubForSession('session-b')
-  hubA.SerialPortImpl = RecordingPort
-  hubB.SerialPortImpl = RecordingPort
+  const api = apply(ctx, { createHub: fakeHubFactory })
   RecordingPort.instances = []
   const agentA = { agent: { id: 'session-a' } }
   const agentB = { agent: { id: 'session-b' } }
@@ -179,8 +181,9 @@ test('两个会话可以同时打开不同串口，读取互不干扰', async ()
     const deviceA = RecordingPort.instances[0]
     await tools.get('serial_open').execute({ path: 'COM8' }, agentB)
     const deviceB = RecordingPort.instances[1]
-    assert.equal(hubA.status().path, 'COM9')
-    assert.equal(hubB.status().path, 'COM8')
+    assert.equal(api.ports.size, 2)
+    assert.equal(api.ports.get('COM9').hub.status().path, 'COM9')
+    assert.equal(api.ports.get('COM8').hub.status().path, 'COM8')
 
     deviceA.receive('hello')
     deviceB.receive('world')
@@ -192,10 +195,70 @@ test('两个会话可以同时打开不同串口，读取互不干扰', async ()
     assert.match(again, /没有收到新数据/)
 
     await tools.get('serial_close').execute({}, agentA)
-    assert.equal(hubA.isOpen(), false)
-    assert.equal(hubB.isOpen(), true, '关 A 不影响 B')
+    assert.equal(api.ports.has('COM9'), false)
+    assert.equal(api.ports.has('COM8'), true, '关 A 不影响 B')
   } finally {
-    for (const hub of api.hubs.values()) await hub.dispose()
+    for (const entry of api.ports.values()) await entry.hub.dispose()
+    await api.idleHub.dispose()
+    for (const dispose of disposers) {
+      try {
+        await dispose()
+      } catch {
+        /* 忽略 */
+      }
+    }
+  }
+})
+
+test('同一个口第二个会话直接共享，最后一个断开才关口', async () => {
+  const tools = new Map()
+  const disposers = []
+  const ctx = {
+    webServer: { register: () => () => {} },
+    tools: {
+      register(definition) {
+        tools.set(definition.name, definition)
+        return () => {}
+      }
+    },
+    skills: { register: () => () => {} },
+    effect(fn) {
+      const disposer = fn()
+      if (typeof disposer === 'function') disposers.push(disposer)
+      return disposer
+    },
+    on: () => () => {}
+  }
+  const api = apply(ctx, { createHub: fakeHubFactory })
+  RecordingPort.instances = []
+  const agentA = { agent: { id: 'session-a' } }
+  const agentB = { agent: { id: 'session-b' } }
+  try {
+    await tools.get('serial_open').execute({ path: 'COM9' }, agentA)
+    const second = await tools.get('serial_open').execute({ path: 'COM9' }, agentB)
+    assert.match(second, /已经开着|共享/)
+    assert.equal(RecordingPort.instances.length, 1, '同一个物理口只开一次')
+
+    const entry = api.ports.get('COM9')
+    assert.equal(entry.sessions.size, 2)
+    const device = RecordingPort.instances[0]
+    device.receive('hello')
+    const first = await tools.get('serial_read').execute({}, agentA)
+    const shared = await tools.get('serial_read').execute({}, agentB)
+    assert.match(first, /hello/)
+    assert.match(shared, /hello/, '共享的会话也能读同一条数据')
+
+    const closeA = await tools.get('serial_close').execute({}, agentA)
+    assert.match(closeA, /还有 1 个会话/)
+    assert.equal(api.ports.get('COM9').sessions.size, 1)
+    assert.equal(api.ports.get('COM9').hub.isOpen(), true)
+
+    const closeB = await tools.get('serial_close').execute({}, agentB)
+    assert.match(closeB, /已关闭/)
+    assert.equal(api.ports.has('COM9'), false)
+  } finally {
+    for (const entry of api.ports.values()) await entry.hub.dispose()
+    await api.idleHub.dispose()
     for (const dispose of disposers) {
       try {
         await dispose()
@@ -268,7 +331,8 @@ test('AI 请求打开面板只带发起会话，ack 后清掉', async () => {
     const second = await call('GET', '/dsh-serial-monitor/status')
     assert.equal(second.panel, null)
   } finally {
-    for (const hub of api.hubs.values()) await hub.dispose()
+    for (const entry of api.ports.values()) await entry.hub.dispose()
+    await api.idleHub.dispose()
     for (const dispose of disposers) {
       try {
         await dispose()
@@ -363,7 +427,8 @@ test('插件注册 8 个工具 + 前缀路由 + serial 技能，工具能列串�
     assert.equal(parsed.ok, true)
     assert.ok(Array.isArray(parsed.ports))
   } finally {
-    for (const hub of api.hubs.values()) await hub.dispose()
+    for (const entry of api.ports.values()) await entry.hub.dispose()
+    await api.idleHub.dispose()
     for (const dispose of disposers) {
       try {
         await dispose()
