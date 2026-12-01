@@ -2,7 +2,8 @@
   "name": "dsh-serial-monitor",
   "version": "0.1.0",
   "type": "module",
-  "description": "SunFounder 串口工具（DSH 插件）：右侧栏实时串口监视 + AI 工具（列口 / 开关 / 收发 / 等待回包），串口由宿主持有，刷新页面不断线",
+  "description": "DSH 串口工具：右侧栏实时串口监视 + AI 工具（列口 / 开关 / 收发 / 等待回包），串口由宿主持有，刷新页面不断线",
+  "author": "Cavon Lee",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./client/client.js",
@@ -33,8 +34,7 @@
     "deepseek-harness",
     "serial",
     "serialport",
-    "uart",
-    "sunfounder"
+    "uart"
   ],
   "license": "MIT",
   "repository": {

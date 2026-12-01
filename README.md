@@ -107,4 +107,4 @@ node test\serial-core.test.mjs
 
 ## License
 
-MIT。`serialport`（MIT）作为依赖随包安装。
+MIT © 2026 Cavon Lee. `serialport`（MIT）作为依赖随包安装。
