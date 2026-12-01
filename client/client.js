@@ -546,6 +546,21 @@ window.__ModuleLoader__.load({
         setLogLines([])
       }, [])
 
+      /**
+       * 面板被复用到另一个会话时，旧会话的日志 / 状态 / 选口不能带过来。
+       * （每个会话一个 hub；SSE 会按 sessionQuery 重连，这里负责把本地残留清掉。）
+       */
+      const previousSession = react.useRef(sessionId)
+      react.useEffect(() => {
+        if (previousSession.current === sessionId) return
+        previousSession.current = sessionId
+        resetLog()
+        statusRef.current = null
+        setStatus(null)
+        setPath('')
+        setView('select')
+      }, [sessionId, resetLog])
+
       /* 串口列表 */
       const refreshPorts = react.useCallback(async () => {
         setPortsLoading(true)
