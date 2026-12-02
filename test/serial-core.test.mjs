@@ -325,6 +325,7 @@ test('AI 请求打开面板只带发起会话，ack 后清掉', async () => {
 
     const first = await call('GET', '/dsh-serial-monitor/status')
     assert.equal(first.panel.sessionId, 'session-panel')
+    assert.equal(first.panel.view, 'log')
     assert.ok(first.panel.id)
 
     const ack = await call('POST', '/dsh-serial-monitor/panel-ack', { 'x-dsh-serial': '1' }, { id: first.panel.id })

@@ -25,6 +25,9 @@ window.__ModuleLoader__.load({
     const ROUTE = '/dsh-serial-monitor'
     const TAB_ID = 'dsh-serial-monitor'
     const TAB_KIND = 'serial'
+    const PANEL_VIEW_EVENT = 'dsh-serial-monitor:panel-view'
+    /** AI 请求的打开视图；面板还没挂载时先存这里，挂载后读。 */
+    let pendingPanelView = null
 
     const MAX_LINES = 2000
     const BAUD_RATES = [
@@ -437,6 +440,7 @@ window.__ModuleLoader__.load({
       const openRx = react.useRef(null)
       const entryId = react.useRef(0)
       const flushTimer = react.useRef(null)
+      const lastIntent = react.useRef(null)
 
       const flashCopied = react.useCallback((message) => {
         setCopied(message)
@@ -483,10 +487,31 @@ window.__ModuleLoader__.load({
       }, [status && status.connected])
 
       react.useEffect(() => {
-        /* 页签从隐藏变回活动时，重新落到选口页；已经打开且一直可见时不动。 */
-        if (active && !wasActive.current) setView('select')
+        /* 页签从隐藏变回活动时，重新落到选口页；AI 明确要求 log 时不要把它盖掉。 */
+        if (active && !wasActive.current) {
+          const intent = lastIntent.current
+          if (intent && intent.view === 'log' && Date.now() - Number(intent.at || 0) < 3000) {
+            lastIntent.current = null
+          } else {
+            setView('select')
+          }
+        }
         wasActive.current = active
       }, [active])
+
+      react.useEffect(() => {
+        const applyIntent = (intent) => {
+          if (!intent || String(intent.sessionId) !== String(sessionId)) return
+          if (Date.now() - Number(intent.at || 0) > 60000) return
+          lastIntent.current = intent
+          setView(intent.view === 'select' ? 'select' : 'log')
+          if (pendingPanelView === intent) pendingPanelView = null
+        }
+        applyIntent(pendingPanelView)
+        const onIntent = (event) => applyIntent(event.detail)
+        window.addEventListener(PANEL_VIEW_EVENT, onIntent)
+        return () => window.removeEventListener(PANEL_VIEW_EVENT, onIntent)
+      }, [sessionId])
 
       const applyChunk = react.useCallback((chunk) => {
         if (!chunk || typeof chunk.seq !== 'number') return
@@ -558,7 +583,13 @@ window.__ModuleLoader__.load({
         statusRef.current = null
         setStatus(null)
         setPath('')
-        setView('select')
+        const pending =
+          pendingPanelView && String(pendingPanelView.sessionId) === String(sessionId)
+            ? pendingPanelView
+            : lastIntent.current && String(lastIntent.current.sessionId) === String(sessionId)
+              ? lastIntent.current
+              : null
+        setView(pending && pending.view !== 'select' && Date.now() - Number(pending.at || 0) < 60000 ? 'log' : 'select')
       }, [sessionId, resetLog])
 
       /* 串口列表 */
@@ -1327,7 +1358,18 @@ window.__ModuleLoader__.load({
                     const sessionId = typeof mounted?.getSnapshot === 'function' ? mounted.getSnapshot() : mounted
                     if (!sessionId || String(sessionId) !== String(request.sessionId)) return
                     lastId = String(request.id)
+                    const intent = {
+                      sessionId: String(request.sessionId),
+                      view: request.view === 'select' ? 'select' : 'log',
+                      at: Date.now()
+                    }
+                    pendingPanelView = intent
                     scope.sidebarRight.openTabIn(sessionId, TAB_KIND)
+                    try {
+                      window.dispatchEvent(new CustomEvent(PANEL_VIEW_EVENT, { detail: intent }))
+                    } catch {
+                      /* 事件发不出去，面板挂载时会读 pendingPanelView */
+                    }
                     try {
                       await fetch(ROUTE + '/panel-ack', {
                         method: 'POST',
