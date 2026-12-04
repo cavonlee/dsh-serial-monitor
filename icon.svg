@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Serial console">
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="#1f6feb"/>
-  <path d="M18 22l9 10-9 10" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 42h14" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="46" cy="21" r="4" fill="#8ff0c0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Serial port">
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#2563eb"/>
+  <rect x="13" y="21" width="38" height="22" rx="5" fill="none" stroke="#ffffff" stroke-width="3.6"/>
+  <path d="M23 28v8M32 28v8M41 28v8" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
 </svg>
